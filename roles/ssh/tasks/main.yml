@@ -1,0 +1,179 @@
+---
+# Every check comes first, then the configuration is written and checked as sshd will read it.
+# sshd only takes it in a handler, which the playbook runs after the firewall role has opened the
+# same port: the safe order of docs/adr/0005.
+
+- name: Check that the port is a TCP port
+  ansible.builtin.assert:
+    that:
+      - baseline_ssh_port | int >= 1
+      - baseline_ssh_port | int <= 65535
+    fail_msg: "baseline_ssh_port is {{ baseline_ssh_port }}; it must be a port from 1 to 65535."
+    quiet: true
+
+- name: Check that somebody will be allowed to log in
+  ansible.builtin.assert:
+    that:
+      - ssh_allowed_users | length > 0
+    fail_msg: >-
+      Nobody would be allowed to log in over SSH: baseline_admins and ssh_extra_allowed_users are
+      both empty. List at least one administrator in baseline_admins.
+    quiet: true
+
+- name: Check that root is not on the list
+  ansible.builtin.assert:
+    that:
+      - "'root' not in ssh_allowed_users"
+    fail_msg: >-
+      root is in ssh_extra_allowed_users, but root never logs in over SSH here
+      (PermitRootLogin no). Log in as an administrator and use sudo.
+    quiet: true
+
+- name: Find the account Ansible logs in as
+  ansible.builtin.command: id -un
+  become: false
+  check_mode: false
+  changed_when: false
+  register: ssh_login
+  when: ssh_check_login_user | bool
+
+- name: Check that Ansible itself will still be let in
+  ansible.builtin.assert:
+    that:
+      - ssh_login_user != 'root'
+      - ssh_login_user in ssh_allowed_users
+    fail_msg: >-
+      Ansible logs in as {{ ssh_login_user }}, and after this change only
+      {{ ssh_allowed_users | join(', ') }} may log in over SSH, never root: the next run could
+      not get in. Log in as one of the administrators, or list the account in
+      ssh_extra_allowed_users.
+    quiet: true
+  when: ssh_check_login_user | bool
+
+- name: Read the distribution and SELinux's state
+  # The play may run with gather_facts: false; the minimum subset is enough.
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - min
+  when: ansible_facts['os_family'] is not defined or ansible_facts['selinux'] is not defined
+
+- name: Read the names this distribution uses
+  ansible.builtin.include_vars: "{{ lookup('ansible.builtin.first_found', ssh_vars_files) }}"
+  vars:
+    ssh_vars_files:
+      files:
+        - "{{ ansible_facts['os_family'] }}.yml"
+      paths:
+        - "{{ role_path }}/vars"
+
+- name: Refresh the package lists if they are more than a day old
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400
+  when: ansible_facts['pkg_mgr'] == 'apt'
+
+- name: Install the SSH server
+  ansible.builtin.package:
+    name: "{{ ssh_package }}"
+    state: present
+
+- name: Create the host keys if there are none
+  # sshd cannot check a configuration without them. Debian and Ubuntu create them when the
+  # package is installed; Rocky Linux only when sshd first starts.
+  ansible.builtin.command: ssh-keygen -A
+  args:
+    creates: /etc/ssh/ssh_host_ed25519_key
+
+- name: Let sshd listen on its port under SELinux
+  # SELinux only lets sshd bind to the ports labelled ssh_port_t, which by default is 22 alone.
+  when:
+    - ansible_facts['selinux']['status'] | default('disabled') == 'enabled'
+    - baseline_ssh_port | int != 22
+  block:
+    - name: Install the SELinux management tools
+      ansible.builtin.package:
+        name: "{{ ssh_selinux_packages }}"
+        state: present
+
+    - name: Label the port for sshd
+      community.general.seport:
+        ports: "{{ baseline_ssh_port }}"
+        proto: tcp
+        setype: ssh_port_t
+        state: present
+
+- name: Stop starting sshd from a socket
+  # With socket activation, the port comes from the socket unit, not from sshd_config, and the
+  # firewall would open one port while sshd listened on another. sshd then has to be restarted
+  # once (see the handler) to open the port itself.
+  ansible.builtin.systemd_service:
+    name: "{{ ssh_socket }}"
+    enabled: false
+    state: stopped
+  register: ssh_socket_off
+  notify: Apply the SSH configuration
+
+- name: Write the hardened SSH settings
+  # sshd -t checks the file before it goes in place: a setting sshd does not know stops here.
+  ansible.builtin.template:
+    src: sshd_config.conf.j2
+    dest: "{{ ssh_dropin }}"
+    owner: root
+    group: root
+    mode: "0600"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Apply the SSH configuration
+
+- name: Read the configuration sshd will run with
+  # sshd -T reads every file as sshd would, checks the whole configuration and prints the result.
+  # In a dry run the new file is not in place yet, so there is nothing to compare.
+  ansible.builtin.command: >-
+    /usr/sbin/sshd -T -C user={{ ssh_allowed_users | first }},host=localhost,addr=127.0.0.1
+  changed_when: false
+  register: ssh_effective
+  when: not ansible_check_mode
+
+- name: Check that the settings hold, whatever other files say
+  ansible.builtin.assert:
+    that:
+      - ssh_missing | length == 0
+      - ssh_effective_users | sort == ssh_allowed_users | sort
+      # Port adds up instead: a "Port 22" in another file would keep 22 open as well.
+      - ssh_effective_ports == ['port ' ~ baseline_ssh_port]
+    fail_msg: >-
+      sshd would not run with the settings of {{ ssh_dropin }}. Expected
+      "{{ ssh_expected_lines | join('", "') }}" and the users {{ ssh_allowed_users | join(', ') }};
+      sshd -T reports "{{ ssh_reported | join('", "') }}". Another file in
+      /etc/ssh/sshd_config.d, or sshd_config itself, sets them first or adds a port.
+    quiet: true
+  vars:
+    ssh_missing: "{{ ssh_expected_lines | difference(ssh_effective.stdout_lines) }}"
+    ssh_effective_ports: "{{ ssh_effective.stdout_lines | select('match', '^port ') | list }}"
+    ssh_reported: >-
+      {{ ssh_effective.stdout_lines
+         | select('match', '^(' ~ (ssh_expected.keys() | join('|')) ~ '|allowusers) ') | list }}
+    ssh_effective_users: >-
+      {{ ssh_effective.stdout_lines | select('match', '^allowusers ')
+         | map('regex_replace', '^allowusers ', '') | list }}
+  when: not ansible_check_mode
+
+- name: Start sshd at boot, and now if it is not running
+  ansible.builtin.systemd_service:
+    name: "{{ ssh_service }}"
+    enabled: true
+    state: started
+
+- name: Check that sshd listens on its port
+  # sshd takes a new configuration in a handler, which is lost if the play fails first; the next
+  # run finds the file already right and would not notify it again. A port nobody listens on is
+  # the sign: then sshd is reloaded, as when the file changes.
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ baseline_ssh_port }}"
+    timeout: 5
+  check_mode: false
+  failed_when: false
+  changed_when: ssh_listening.msg is defined and 'Timeout' in ssh_listening.msg
+  register: ssh_listening
+  notify: Apply the SSH configuration

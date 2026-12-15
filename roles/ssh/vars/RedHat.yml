@@ -1,0 +1,8 @@
+---
+ssh_package: openssh-server
+ssh_service: sshd
+# Off by default; the role makes sure it stays off, as on Debian and Ubuntu.
+ssh_socket: sshd.socket
+# Only needed, and only installed, where SELinux is on and the port is not 22.
+ssh_selinux_packages:
+  - policycoreutils-python-utils

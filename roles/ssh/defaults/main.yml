@@ -1,0 +1,18 @@
+---
+# The port sshd listens on. The firewall role opens this same variable, so changing it moves both
+# at once; with one variable per role, changing only one of them would shut the door.
+baseline_ssh_port: 22 # noqa: var-naming[no-role-prefix]
+
+# The administrators, as the users role creates them. Only they may log in over SSH.
+baseline_admins: [] # noqa: var-naming[no-role-prefix]
+
+# Other accounts that may log in over SSH, besides the administrators: for example a deploy user
+# made by another role. This collection gives them no sudo.
+ssh_extra_allowed_users: []
+
+# Before changing anything, the role checks that the account Ansible logs in as will still be let
+# in afterwards: not root, and in the allowed list. It only applies to SSH connections, so not to
+# the containers of the tests, which Ansible reaches with docker exec. The tests replace both
+# values to try the check; there is no reason to change them on a real host.
+ssh_check_login_user: "{{ (ansible_connection | default('ssh')) in ssh_login_connections }}"
+ssh_login_user: "{{ ssh_login.stdout | default('') }}"
