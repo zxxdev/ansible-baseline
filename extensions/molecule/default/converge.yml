@@ -1,0 +1,7 @@
+---
+# Runs the playbook users run, from the collection, against every test machine. Molecule runs
+# it twice; the second run must change nothing (idempotence).
+- name: Apply the baseline playbook
+  ansible.builtin.import_playbook: zxxdev.baseline.baseline
+  vars:
+    baseline_hosts: molecule

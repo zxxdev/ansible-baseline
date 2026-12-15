@@ -1,0 +1,64 @@
+---
+# Builds one image per test machine and starts it with systemd as process 1.
+#
+# No --privileged: systemd only needs to write its own cgroup, which `writable-cgroups` allows
+# (Docker 28 or later). /run and /run/lock are in memory, as on a real host. See docs/adr/0003.
+- name: Create the test machines
+  hosts: molecule
+  gather_facts: false
+  serial: 1
+  tasks:
+    - name: Build the test image from the pinned base image
+      community.docker.docker_image_build:
+        name: "ansible-baseline-test/{{ inventory_hostname }}"
+        tag: latest
+        path: "{{ playbook_dir }}/images"
+        args:
+          BASE_IMAGE: "{{ test_base_image }}"
+        rebuild: always
+      delegate_to: localhost
+
+    - name: Start the test machine
+      community.docker.docker_container:
+        name: "{{ ansible_host }}"
+        image: "ansible-baseline-test/{{ inventory_hostname }}:latest"
+        hostname: "{{ inventory_hostname | replace('.', '-') }}"
+        state: started
+        recreate: true
+        cgroupns_mode: private
+        security_opts:
+          - writable-cgroups=true
+        tmpfs:
+          - /run
+          - /run/lock
+        labels:
+          org.zxxdev.ansible-baseline: molecule
+      delegate_to: localhost
+
+- name: Wait until systemd has started
+  hosts: molecule
+  gather_facts: false
+  tasks:
+    - name: Wait for systemd to finish booting
+      block:
+        - name: Wait at most two minutes for the boot to end
+          # "degraded" is accepted here; the tests fail on any failed unit, with its name. No
+          # module waits for the boot to end, hence the command; `timeout` keeps a unit that
+          # never finishes from holding the job until CI's own limit.
+          ansible.builtin.command: timeout 120 systemctl is-system-running --wait # noqa: command-instead-of-module
+          register: test_boot
+          changed_when: false
+          failed_when: test_boot.stdout not in ['running', 'degraded']
+      rescue:
+        - name: List the jobs systemd is still waiting for
+          ansible.builtin.command: systemctl list-jobs --no-pager # noqa: command-instead-of-module
+          register: test_jobs
+          changed_when: false
+          failed_when: false
+
+        - name: Stop, with the state and the pending jobs
+          ansible.builtin.fail:
+            msg: >-
+              systemd did not finish booting in two minutes (state:
+              {{ test_boot.stdout | default('none') or 'none' }}). Pending jobs:
+              {{ test_jobs.stdout }}

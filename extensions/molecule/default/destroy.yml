@@ -1,0 +1,11 @@
+---
+- name: Destroy the test machines
+  hosts: molecule
+  gather_facts: false
+  tasks:
+    - name: Remove the container
+      community.docker.docker_container:
+        name: "{{ ansible_host }}"
+        state: absent
+        force_kill: true
+      delegate_to: localhost

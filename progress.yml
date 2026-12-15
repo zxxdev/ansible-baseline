@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/zxxdev/roadmap-badges/main/schema/progress.schema.json
+#
+# The catalogue of controls, for roadmap-badges (https://github.com/zxxdev/roadmap-badges). CI runs
+# it on every change with the JUnit reports of the unit tests and of the Molecule scenario; the
+# badges are not published yet.
+#
+# This is the project's own list, not a copy of a benchmark: it does not claim compliance with
+# CIS or any other guide. A control is done when all the tests linked to it pass. Testinfra names
+# a test after its function and the machine, as in test_x[ansible://debian-13], which cannot hold
+# a tag, so items list their tests by name and by classname (the test module). Adding controls
+# lowers the percentage, and that is fine; controls are never removed to raise it: a dropped one
+# stays, with `dropped:` and its reason.
+---
+project: ansible-baseline
+areas:
+  - id: platforms
+    title: Distributions of the matrix where every test passes
+    # Molecule runs Testinfra only after the converge and the second, unchanged run have passed,
+    # so these tests have no result at all on a machine where either failed. As roles are added,
+    # their tests on each machine join its list.
+    items:
+      - id: platform.debian-13
+        title: Debian 13 (trixie)
+        evidence: junit
+        tests:
+          - { name: "test_is_the_distribution_of_the_matrix[ansible://debian-13]", classname: extensions.molecule.default.tests.test_default }
+          - { name: "test_systemd_is_process_1[ansible://debian-13]", classname: extensions.molecule.default.tests.test_default }
+          - { name: "test_no_systemd_unit_has_failed[ansible://debian-13]", classname: extensions.molecule.default.tests.test_default }
+          - { name: "test_python_for_ansible_is_present[ansible://debian-13]", classname: extensions.molecule.default.tests.test_default }
+      - id: platform.ubuntu-26-04
+        title: Ubuntu 26.04 LTS
+        evidence: junit
+        tests:
+          - { name: "test_is_the_distribution_of_the_matrix[ansible://ubuntu-26.04]", classname: extensions.molecule.default.tests.test_default }
+          - { name: "test_systemd_is_process_1[ansible://ubuntu-26.04]", classname: extensions.molecule.default.tests.test_default }
+          - { name: "test_no_systemd_unit_has_failed[ansible://ubuntu-26.04]", classname: extensions.molecule.default.tests.test_default }
+          - { name: "test_python_for_ansible_is_present[ansible://ubuntu-26.04]", classname: extensions.molecule.default.tests.test_default }
+      - id: platform.rocky-10
+        title: Rocky Linux 10
+        evidence: junit
+        tests:
+          - { name: "test_is_the_distribution_of_the_matrix[ansible://rocky-10]", classname: extensions.molecule.default.tests.test_default }
+          - { name: "test_systemd_is_process_1[ansible://rocky-10]", classname: extensions.molecule.default.tests.test_default }
+          - { name: "test_no_systemd_unit_has_failed[ansible://rocky-10]", classname: extensions.molecule.default.tests.test_default }
+          - { name: "test_python_for_ansible_is_present[ansible://rocky-10]", classname: extensions.molecule.default.tests.test_default }
+
+  - id: preflight
+    title: Checks before any change
+    items:
+      - id: preflight.platform
+        title: "Stops on a distribution or version that is not tested, newer ones included, naming what is"
+        evidence: junit
+        tests:
+          - { name: "test_accepts_a_tested_version[Debian-13]", classname: tests.unit.test_preflight }
+          - { name: "test_accepts_a_tested_version[Debian-13.2]", classname: tests.unit.test_preflight }
+          - { name: "test_accepts_a_tested_version[Ubuntu-26.04]", classname: tests.unit.test_preflight }
+          - { name: "test_accepts_a_tested_version[Rocky-10.3]", classname: tests.unit.test_preflight }
+          - { name: "test_rejects_a_version_that_is_not_tested[Ubuntu-24.04-26.04]", classname: tests.unit.test_preflight }
+          - { name: "test_rejects_a_version_that_is_not_tested[Debian-14.0-13]", classname: tests.unit.test_preflight }
+          - { name: "test_rejects_a_version_that_is_not_tested[Ubuntu-26.10-26.04]", classname: tests.unit.test_preflight }
+          - { name: "test_rejects_a_version_that_is_not_tested[Rocky-1.0-10]", classname: tests.unit.test_preflight }
+          - { name: test_rejects_a_distribution_that_is_not_tested, classname: tests.unit.test_preflight }
+          - { name: test_the_supported_list_can_be_narrowed, classname: tests.unit.test_preflight }
+          - { name: test_more_than_one_version_can_be_listed, classname: tests.unit.test_preflight }
+          - { name: test_a_supported_list_of_the_wrong_type_is_refused, classname: tests.unit.test_preflight }
+          - { name: test_versions_that_are_not_a_list_are_refused, classname: tests.unit.test_preflight }
+      - id: preflight.systemd
+        title: Stops on a host where systemd does not manage the services
+        evidence: junit
+        tests:
+          - { name: test_rejects_a_host_without_systemd, classname: tests.unit.test_preflight }
+
+  - id: access
+    title: "Access: users, sudo and SSH"
+    items:
+      - { id: access.admin-user, title: The admin user exists with its public key and can use sudo, evidence: junit }
+      - { id: access.no-passwords, title: No user is given a password; SSH takes keys only, evidence: junit }
+      - { id: access.sudo-validated, title: Every sudoers file passes visudo before it is put in place, evidence: junit }
+      - { id: access.ssh-no-root, title: root cannot log in over SSH, evidence: junit }
+      - { id: access.ssh-allowed-users, title: Only the listed users may log in over SSH; an empty list stops the role, evidence: junit }
+      - { id: access.ssh-effective-config, title: "The settings hold in sshd's effective configuration, whatever other files say", evidence: junit }
+      - { id: access.ssh-validated, title: The SSH configuration is validated before sshd is reloaded, evidence: junit }
+
+  - id: firewall
+    title: Firewall with nftables
+    items:
+      - { id: firewall.default-deny, title: "Incoming traffic is dropped unless allowed; established and local traffic pass", evidence: junit }
+      - { id: firewall.ssh-port, title: SSH is allowed on the same port variable the SSH role uses, evidence: junit }
+      - { id: firewall.own-table, title: "The role changes only its own table; other programs' rules stay", evidence: junit }
+      - { id: firewall.ipv6, title: IPv6 neighbour discovery keeps working, evidence: junit }
+
+  - id: updates
+    title: Automatic security updates
+    items:
+      - { id: updates.security-only, title: "Security updates install by themselves, and only those", evidence: junit }
+      - { id: updates.no-reboot, title: No automatic reboot, evidence: junit }
+
+  - id: audit
+    title: Audit and logs
+    items:
+      - { id: audit.auditd, title: "auditd records changes to sensitive files and the use of privileges", evidence: junit }
+      - { id: audit.journal-persistent, title: The journal survives a reboot, evidence: junit }
+      - { id: audit.logs-forwarded, title: A test event reaches Loki outside the machine, evidence: junit }
+
+  - id: kubernetes
+    title: Ready to be a Kubernetes node
+    items:
+      - { id: kubernetes.kernel, title: Kernel modules and parameters for container networking, evidence: junit }
+      - { id: kubernetes.time, title: The clock is synchronised, evidence: junit }
+      - { id: kubernetes.joins, title: A node prepared by the role joins a test cluster, evidence: junit }
