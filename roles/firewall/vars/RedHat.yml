@@ -1,0 +1,6 @@
+---
+# Rocky Linux runs firewalld by default. The role stops and masks it, so the same nftables rules
+# work on the three distributions; firewalld removes only its own table when it stops. See
+# docs/adr/0004.
+firewall_replaced_services:
+  - firewalld.service

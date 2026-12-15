@@ -1,0 +1,36 @@
+---
+# Ansible checks these before the role runs: a wrong type stops the play with a clear message.
+argument_specs:
+  main:
+    short_description: Drop incoming traffic except SSH and the listed ports, with nftables
+    description:
+      - Loads one nftables table, C(inet zxxdev_baseline), that drops what comes in unless it
+        answers a connection already open, comes from the machine itself, is an ICMPv6 message
+        IPv6 needs, or goes to the SSH port or a listed port.
+      - Touches no other table, so the rules of Docker, Kubernetes or any other program stay.
+      - Stops and masks firewalld (Rocky Linux) and ufw (Ubuntu), so one set of rules decides.
+      - Checks the rules with C(nft -c) before they replace the ones loaded, and loads them before
+        sshd reloads, so SSH is never shut out.
+    options:
+      baseline_ssh_port:
+        type: int
+        default: 22
+        description:
+          - The SSH port, the same variable the ssh role uses.
+      firewall_allowed_tcp_ports:
+        type: list
+        elements: int
+        default: []
+        description:
+          - TCP ports open to anyone, besides SSH.
+      firewall_allowed_udp_ports:
+        type: list
+        elements: int
+        default: []
+        description:
+          - UDP ports open to anyone.
+      firewall_allow_ping:
+        type: bool
+        default: true
+        description:
+          - Answer ICMP and ICMPv6 echo requests.

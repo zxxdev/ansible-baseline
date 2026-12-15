@@ -1,0 +1,113 @@
+---
+# Every check comes first. The rules are then loaded straight away, with SSH already allowed,
+# before sshd reloads (a handler of the ssh role): the safe order of docs/adr/0005.
+
+- name: Check that every port to open is a port
+  ansible.builtin.assert:
+    that:
+      - item | int >= 1
+      - item | int <= 65535
+    fail_msg: "{{ item }} is not a port: ports go from 1 to 65535."
+    quiet: true
+  loop: "{{ [baseline_ssh_port] + firewall_allowed_tcp_ports + firewall_allowed_udp_ports }}"
+
+- name: Read the distribution
+  # The play may run with gather_facts: false; the minimum subset is enough.
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - min
+  when: ansible_facts['os_family'] is not defined
+
+- name: Read the names this distribution uses
+  ansible.builtin.include_vars: "{{ lookup('ansible.builtin.first_found', firewall_vars_files) }}"
+  vars:
+    firewall_vars_files:
+      files:
+        - "{{ ansible_facts['os_family'] }}.yml"
+      paths:
+        - "{{ role_path }}/vars"
+
+- name: Refresh the package lists if they are more than a day old
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400
+  when: ansible_facts['pkg_mgr'] == 'apt'
+
+- name: Install nftables
+  ansible.builtin.package:
+    name: nftables
+    state: present
+
+- name: Find the services installed
+  ansible.builtin.service_facts:
+
+- name: Stop and mask the firewall managers this role replaces
+  # Masked, so nothing starts them again behind the role's back.
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    masked: true
+  loop: "{{ firewall_replaced_services | select('in', ansible_facts['services']) | list }}"
+
+- name: Create the folder for the rules
+  ansible.builtin.file:
+    path: "{{ firewall_rules_file | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the rules
+  # nft -c checks the file with the kernel without loading it: a mistake stops here, and the rules
+  # already loaded stay.
+  ansible.builtin.template:
+    src: firewall.nft.j2
+    dest: "{{ firewall_rules_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+    validate: /usr/sbin/nft -c -f %s
+  register: firewall_rules
+
+- name: Write the unit that loads them at boot
+  ansible.builtin.template:
+    src: zxxdev-baseline-firewall.service.j2
+    dest: /etc/systemd/system/{{ firewall_unit }}
+    owner: root
+    group: root
+    mode: "0644"
+  register: firewall_unit_file
+
+- name: Load the rules at boot, and now if they are not loaded
+  ansible.builtin.systemd_service:
+    name: "{{ firewall_unit }}"
+    enabled: true
+    state: started
+    daemon_reload: "{{ firewall_unit_file is changed }}"
+  register: firewall_service
+
+- name: Read the table as the kernel holds it now
+  ansible.builtin.command: /usr/sbin/nft list table inet {{ firewall_table }}
+  check_mode: false
+  changed_when: false
+  failed_when: false
+  register: firewall_live
+
+- name: Read the table as the unit last loaded it
+  ansible.builtin.slurp:
+    src: "{{ firewall_loaded_file }}"
+  failed_when: false
+  register: firewall_recorded
+
+- name: Load the rules now
+  # Now and not in a handler: handlers wait for the end of the play, and the rules must be in
+  # place before sshd moves to a new port. nft replaces the table in one step. Also when the live
+  # table is missing or differs from what the unit loaded: a rule added or removed by hand.
+  ansible.builtin.systemd_service: # noqa: no-handler
+    name: "{{ firewall_unit }}"
+    state: reloaded
+  when: >-
+    (firewall_rules is changed and firewall_service is not changed)
+    or firewall_live.rc != 0
+    or (firewall_recorded.content | default('') | b64decode | trim) != (firewall_live.stdout | trim)
