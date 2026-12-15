@@ -1,0 +1,18 @@
+# Managed by the zxxdev.baseline.ssh role: changes made here are replaced at its next run.
+# sshd keeps the first value it reads, and reads this file before the others; the role checks
+# the result with sshd -T.
+
+Port {{ baseline_ssh_port }}
+
+# Keys only. Keyboard-interactive is off too, because through PAM it asks for the password.
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+
+# Administrators log in as themselves and use sudo, so every action has a name in the logs.
+PermitRootLogin no
+
+# Nobody else gets in, whatever accounts exist on the machine.
+AllowUsers {{ ssh_allowed_users | join(' ') }}

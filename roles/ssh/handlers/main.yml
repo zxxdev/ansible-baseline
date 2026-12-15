@@ -1,0 +1,10 @@
+---
+# The playbook runs the handlers right after the firewall role (meta: flush_handlers), so sshd
+# takes the new settings only once the firewall allows its port. Run alone, at the end of the play.
+- name: Apply the SSH configuration
+  # A reload keeps every open session, Ansible's too. Only when sshd used to be started from its
+  # socket is it restarted instead, so that it opens the port itself; the open sessions survive
+  # that as well, because systemd stops only the listening process.
+  ansible.builtin.systemd_service:
+    name: "{{ ssh_service }}"
+    state: "{{ 'restarted' if ssh_socket_off is changed else 'reloaded' }}"

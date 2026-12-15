@@ -1,0 +1,21 @@
+---
+galaxy_info:
+  author: zxxdev
+  description: Hardens sshd (keys only, no root, listed users only) and checks the configuration it will run with.
+  license: MIT
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+    - name: Ubuntu
+      versions:
+        - resolute
+    - name: EL
+      versions:
+        - "10"
+  galaxy_tags:
+    - ssh
+    - sshd
+    - hardening
+dependencies: []

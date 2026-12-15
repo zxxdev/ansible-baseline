@@ -1,0 +1,10 @@
+---
+ssh_package: openssh-server
+ssh_service: ssh
+# Ubuntu starts sshd from this socket by default and then takes the port from the socket unit,
+# not from sshd_config. Debian ships it turned off. The role turns it off on both, so the port
+# lives in one place; see docs/adr/0005.
+ssh_socket: ssh.socket
+# Only needed, and only installed, where SELinux is on and the port is not 22.
+ssh_selinux_packages:
+  - policycoreutils-python-utils

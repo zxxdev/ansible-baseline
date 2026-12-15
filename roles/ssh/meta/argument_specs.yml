@@ -1,0 +1,45 @@
+---
+# Ansible checks these before the role runs: a wrong type stops the play with a clear message.
+argument_specs:
+  main:
+    short_description: Harden sshd, and check the configuration it will run with
+    description:
+      - Lets only the listed accounts log in, with a key, never root and never with a password.
+      - Writes one file in C(/etc/ssh/sshd_config.d), checked with C(sshd -t) before it goes in
+        place, then checks with C(sshd -T) that sshd will really run with those settings,
+        whatever other files say.
+      - Fails before any change if nobody would be allowed in, or if the account Ansible logs in
+        as would be shut out.
+      - sshd reloads in a handler, run after the firewall role has opened the same port.
+    options:
+      baseline_ssh_port:
+        type: int
+        default: 22
+        description:
+          - The port sshd listens on. The firewall role opens the same variable.
+      baseline_admins:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - The administrators, as for the users role. Only they, and C(ssh_extra_allowed_users),
+            may log in.
+        options:
+          name:
+            type: str
+            required: true
+            description:
+              - The account name.
+          ssh_keys:
+            type: list
+            elements: str
+            required: true
+            description:
+              - Its public keys. The ssh role does not use them; the users role does.
+      ssh_extra_allowed_users:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Other accounts that may log in over SSH, with a key. They get no sudo from this
+            collection.
