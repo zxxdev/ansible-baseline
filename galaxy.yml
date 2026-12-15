@@ -1,0 +1,36 @@
+---
+# The collection as Ansible Galaxy will see it. Not published yet: that is version 1.0.
+namespace: zxxdev
+name: baseline
+version: 0.1.0
+readme: README.md
+authors:
+  - zxxdev
+description: >-
+  Roles that take a fresh Debian, Ubuntu or Rocky Linux server to a known, hardened state, each
+  control checked by a test.
+license:
+  - MIT
+tags:
+  - linux
+  - security
+  - hardening
+  - baseline
+  - debian
+  - ubuntu
+  - rocky
+dependencies: {}
+repository: https://github.com/zxxdev/ansible-baseline
+documentation: https://github.com/zxxdev/ansible-baseline#readme
+issues: https://github.com/zxxdev/ansible-baseline/issues
+# What goes in the published archive, listed rather than excluded: anything new stays out until
+# it is added here, so tests, tooling and local caches can never ship by accident.
+# scripts/check.sh (build) checks the result.
+manifest:
+  omit_default_directives: true
+  directives:
+    - include README.md LICENSE CHANGELOG.md
+    - recursive-include meta *.yml
+    - recursive-include playbooks *.yml
+    - recursive-include roles *.yml *.j2 *.md
+    - global-exclude __pycache__ *.py[cod]

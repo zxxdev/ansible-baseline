@@ -1,0 +1,20 @@
+---
+galaxy_info:
+  author: zxxdev
+  description: Stops the play on a host the collection is not tested on, before anything changes.
+  license: MIT
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+    - name: Ubuntu
+      versions:
+        - resolute
+    - name: EL
+      versions:
+        - "10"
+  galaxy_tags:
+    - preflight
+    - baseline
+dependencies: []

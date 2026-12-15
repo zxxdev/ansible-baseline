@@ -1,0 +1,45 @@
+---
+# Read-only: these tasks only look at the host. Every other role assumes they have passed.
+
+- name: Read the distribution and the service manager
+  # The play may run with gather_facts: false; the minimum subset is enough for the checks.
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - min
+  when: ansible_facts['distribution'] is not defined or ansible_facts['service_mgr'] is not defined
+
+- name: Check that the distribution is one the collection is tested on
+  ansible.builtin.assert:
+    that:
+      - preflight_distribution in preflight_supported_platforms
+    fail_msg: >-
+      {{ preflight_distribution }} is not supported. The collection is tested on:
+      {{ preflight_supported_platforms.keys() | sort | join(', ') }}.
+    quiet: true
+
+- name: Check that the version is one the collection is tested on
+  vars:
+    preflight_tested: "{{ preflight_supported_platforms[preflight_distribution] }}"
+    # "13" matches 13 and 13.x; "26.04" matches 26.04 and 26.04.x, not 26.10.
+    preflight_version_pattern: >-
+      ^({{ preflight_tested | map('string') | map('regex_escape') | join('|') }})(\.|$)
+  ansible.builtin.assert:
+    that:
+      - preflight_tested is sequence
+      - preflight_tested is not string
+      - preflight_distribution_version is regex(preflight_version_pattern)
+    fail_msg: >-
+      {{ preflight_distribution }} {{ preflight_distribution_version }} is not a tested version.
+      Tested: {{ preflight_tested | join(', ') if preflight_tested is sequence and preflight_tested is not string
+      else preflight_tested ~ ' (the versions must be a list)' }}.
+    quiet: true
+
+- name: Check that systemd manages the services
+  # The other roles enable and reload services through systemd.
+  ansible.builtin.assert:
+    that:
+      - preflight_service_manager == 'systemd'
+    fail_msg: >-
+      The service manager is {{ preflight_service_manager }}; the roles need systemd.
+    quiet: true

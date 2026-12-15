@@ -1,0 +1,21 @@
+---
+# Ansible checks these before the role runs: a wrong type stops the play with a clear message.
+argument_specs:
+  main:
+    short_description: Stop early on a host the collection is not tested on
+    description:
+      - Checks the distribution, its version and the service manager, and fails before any
+        change if one of them is not what the other roles were tested with.
+      - Changes nothing on the host.
+    options:
+      preflight_supported_platforms:
+        type: dict
+        description:
+          - Distribution name, as Ansible reports it, and the list of versions tested on it.
+          - A version matches the host's version and its point releases, so C(13) matches
+            Debian 13.2 and C(26.04) matches Ubuntu 26.04 but not 26.10.
+          - Newer versions are refused until they are tested and added here.
+        default:
+          Debian: ["13"]
+          Ubuntu: ["26.04"]
+          Rocky: ["10"]

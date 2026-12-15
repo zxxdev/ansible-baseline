@@ -1,0 +1,15 @@
+---
+# Applies the collection's roles in the order that keeps the host reachable. For now it only has
+# the preflight checks; each hardening role is added here as it is written.
+#
+#   ansible-playbook -i <inventory> zxxdev.baseline.baseline --check --diff   # dry run first
+#   ansible-playbook -i <inventory> zxxdev.baseline.baseline
+#
+# baseline_hosts picks the inventory group or host pattern (default: all).
+- name: Bring the hosts to the baseline
+  hosts: "{{ baseline_hosts | default('all') }}"
+  become: true
+  # The preflight role reads only the facts it needs; nothing else is gathered.
+  gather_facts: false
+  roles:
+    - role: zxxdev.baseline.preflight
