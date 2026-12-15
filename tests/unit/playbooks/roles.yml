@@ -1,0 +1,11 @@
+---
+# Runs one role of the collection, named by the test in test_role, against the machine running
+# the tests, in a dry run (conftest.py adds --check). The tests pass the variables they want the
+# role to see as extra variables.
+- name: Run one role
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Run the role the test names
+      ansible.builtin.include_role:
+        name: "zxxdev.baseline.{{ test_role }}"

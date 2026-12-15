@@ -5,11 +5,12 @@
 # badges are not published yet.
 #
 # This is the project's own list, not a copy of a benchmark: it does not claim compliance with
-# CIS or any other guide. A control is done when all the tests linked to it pass. Testinfra names
-# a test after its function and the machine, as in test_x[ansible://debian-13], which cannot hold
-# a tag, so items list their tests by name and by classname (the test module). Adding controls
-# lowers the percentage, and that is fine; controls are never removed to raise it: a dropped one
-# stays, with `dropped:` and its reason.
+# CIS or any other guide. A control is done when all the tests linked to it pass. A test is linked
+# by a tag in its name, "@<control id>": the tests of a role decorated with control("<id>") get it
+# after the machine, as in test_x[ansible://debian-13-@access.admin-user]. A test that cannot carry
+# one is listed by name and classname (the test module). Adding controls lowers the percentage,
+# and that is fine; controls are never removed to raise it: a dropped one stays, with `dropped:`
+# and its reason.
 ---
 project: ansible-baseline
 areas:
@@ -27,6 +28,44 @@ areas:
           - { name: "test_systemd_is_process_1[ansible://debian-13]", classname: extensions.molecule.default.tests.test_default }
           - { name: "test_no_systemd_unit_has_failed[ansible://debian-13]", classname: extensions.molecule.default.tests.test_default }
           - { name: "test_python_for_ansible_is_present[ansible://debian-13]", classname: extensions.molecule.default.tests.test_default }
+          - name: "test_admin_has_its_key_and_only_it[ansible://debian-13-@access.admin-user]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_admin_logs_in_with_its_key_and_uses_sudo[ansible://debian-13-@access.admin-user]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_admin_has_no_usable_password[ansible://debian-13-@access.no-passwords]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_logging_in_with_a_password_is_not_offered[ansible://debian-13-@access.no-passwords]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_sudoers_file_passes_visudo[ansible://debian-13-@access.sudo-validated]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_root_cannot_log_in_even_with_a_valid_key[ansible://debian-13-@access.ssh-no-root]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_only_the_listed_users_may_log_in[ansible://debian-13-@access.ssh-allowed-users]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_settings_hold_whatever_other_files_say[ansible://debian-13-@access.ssh-effective-config]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_ssh_configuration_is_valid[ansible://debian-13-@access.ssh-validated]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_table_drops_what_comes_in_and_loads_at_boot[ansible://debian-13-@firewall.default-deny]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_a_port_not_opened_is_dropped_from_outside_and_open_inside[ansible://debian-13-@firewall.default-deny]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_ssh_is_open_on_the_port_sshd_listens_on[ansible://debian-13-@firewall.ssh-port]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_sshd_opens_its_port_itself_and_only_that_one[ansible://debian-13-@firewall.ssh-port]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_another_programs_table_stays[ansible://debian-13-@firewall.own-table]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_no_other_firewall_manager_runs[ansible://debian-13-@firewall.one-manager]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_ipv6_neighbour_discovery_and_path_mtu_are_allowed[ansible://debian-13-@firewall.ipv6]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_only_security_updates_install_by_themselves[ansible://debian-13-@updates.security-only]"
+            classname: extensions.molecule.default.tests.test_updates
+          - name: "test_the_repositories_say_which_updates_are_security_fixes[ansible://debian-13-@updates.security-only]"
+            classname: extensions.molecule.default.tests.test_updates
+          - name: "test_no_automatic_reboot[ansible://debian-13-@updates.no-reboot]"
+            classname: extensions.molecule.default.tests.test_updates
       - id: platform.ubuntu-26-04
         title: Ubuntu 26.04 LTS
         evidence: junit
@@ -35,6 +74,44 @@ areas:
           - { name: "test_systemd_is_process_1[ansible://ubuntu-26.04]", classname: extensions.molecule.default.tests.test_default }
           - { name: "test_no_systemd_unit_has_failed[ansible://ubuntu-26.04]", classname: extensions.molecule.default.tests.test_default }
           - { name: "test_python_for_ansible_is_present[ansible://ubuntu-26.04]", classname: extensions.molecule.default.tests.test_default }
+          - name: "test_admin_has_its_key_and_only_it[ansible://ubuntu-26.04-@access.admin-user]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_admin_logs_in_with_its_key_and_uses_sudo[ansible://ubuntu-26.04-@access.admin-user]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_admin_has_no_usable_password[ansible://ubuntu-26.04-@access.no-passwords]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_logging_in_with_a_password_is_not_offered[ansible://ubuntu-26.04-@access.no-passwords]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_sudoers_file_passes_visudo[ansible://ubuntu-26.04-@access.sudo-validated]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_root_cannot_log_in_even_with_a_valid_key[ansible://ubuntu-26.04-@access.ssh-no-root]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_only_the_listed_users_may_log_in[ansible://ubuntu-26.04-@access.ssh-allowed-users]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_settings_hold_whatever_other_files_say[ansible://ubuntu-26.04-@access.ssh-effective-config]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_ssh_configuration_is_valid[ansible://ubuntu-26.04-@access.ssh-validated]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_table_drops_what_comes_in_and_loads_at_boot[ansible://ubuntu-26.04-@firewall.default-deny]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_a_port_not_opened_is_dropped_from_outside_and_open_inside[ansible://ubuntu-26.04-@firewall.default-deny]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_ssh_is_open_on_the_port_sshd_listens_on[ansible://ubuntu-26.04-@firewall.ssh-port]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_sshd_opens_its_port_itself_and_only_that_one[ansible://ubuntu-26.04-@firewall.ssh-port]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_another_programs_table_stays[ansible://ubuntu-26.04-@firewall.own-table]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_no_other_firewall_manager_runs[ansible://ubuntu-26.04-@firewall.one-manager]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_ipv6_neighbour_discovery_and_path_mtu_are_allowed[ansible://ubuntu-26.04-@firewall.ipv6]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_only_security_updates_install_by_themselves[ansible://ubuntu-26.04-@updates.security-only]"
+            classname: extensions.molecule.default.tests.test_updates
+          - name: "test_the_repositories_say_which_updates_are_security_fixes[ansible://ubuntu-26.04-@updates.security-only]"
+            classname: extensions.molecule.default.tests.test_updates
+          - name: "test_no_automatic_reboot[ansible://ubuntu-26.04-@updates.no-reboot]"
+            classname: extensions.molecule.default.tests.test_updates
       - id: platform.rocky-10
         title: Rocky Linux 10
         evidence: junit
@@ -43,6 +120,44 @@ areas:
           - { name: "test_systemd_is_process_1[ansible://rocky-10]", classname: extensions.molecule.default.tests.test_default }
           - { name: "test_no_systemd_unit_has_failed[ansible://rocky-10]", classname: extensions.molecule.default.tests.test_default }
           - { name: "test_python_for_ansible_is_present[ansible://rocky-10]", classname: extensions.molecule.default.tests.test_default }
+          - name: "test_admin_has_its_key_and_only_it[ansible://rocky-10-@access.admin-user]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_admin_logs_in_with_its_key_and_uses_sudo[ansible://rocky-10-@access.admin-user]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_admin_has_no_usable_password[ansible://rocky-10-@access.no-passwords]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_logging_in_with_a_password_is_not_offered[ansible://rocky-10-@access.no-passwords]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_sudoers_file_passes_visudo[ansible://rocky-10-@access.sudo-validated]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_root_cannot_log_in_even_with_a_valid_key[ansible://rocky-10-@access.ssh-no-root]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_only_the_listed_users_may_log_in[ansible://rocky-10-@access.ssh-allowed-users]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_settings_hold_whatever_other_files_say[ansible://rocky-10-@access.ssh-effective-config]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_ssh_configuration_is_valid[ansible://rocky-10-@access.ssh-validated]"
+            classname: extensions.molecule.default.tests.test_access
+          - name: "test_the_table_drops_what_comes_in_and_loads_at_boot[ansible://rocky-10-@firewall.default-deny]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_a_port_not_opened_is_dropped_from_outside_and_open_inside[ansible://rocky-10-@firewall.default-deny]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_ssh_is_open_on_the_port_sshd_listens_on[ansible://rocky-10-@firewall.ssh-port]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_sshd_opens_its_port_itself_and_only_that_one[ansible://rocky-10-@firewall.ssh-port]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_another_programs_table_stays[ansible://rocky-10-@firewall.own-table]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_no_other_firewall_manager_runs[ansible://rocky-10-@firewall.one-manager]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_ipv6_neighbour_discovery_and_path_mtu_are_allowed[ansible://rocky-10-@firewall.ipv6]"
+            classname: extensions.molecule.default.tests.test_firewall
+          - name: "test_only_security_updates_install_by_themselves[ansible://rocky-10-@updates.security-only]"
+            classname: extensions.molecule.default.tests.test_updates
+          - name: "test_the_repositories_say_which_updates_are_security_fixes[ansible://rocky-10-@updates.security-only]"
+            classname: extensions.molecule.default.tests.test_updates
+          - name: "test_no_automatic_reboot[ansible://rocky-10-@updates.no-reboot]"
+            classname: extensions.molecule.default.tests.test_updates
 
   - id: preflight
     title: Checks before any change
@@ -69,6 +184,9 @@ areas:
         evidence: junit
         tests:
           - { name: test_rejects_a_host_without_systemd, classname: tests.unit.test_preflight }
+      - id: preflight.inventory
+        title: "Stops on a wrong inventory: an administrator without a valid name or key, root, a port out of range"
+        evidence: junit
 
   - id: access
     title: "Access: users, sudo and SSH"
@@ -80,13 +198,19 @@ areas:
       - { id: access.ssh-allowed-users, title: Only the listed users may log in over SSH; an empty list stops the role, evidence: junit }
       - { id: access.ssh-effective-config, title: "The settings hold in sshd's effective configuration, whatever other files say", evidence: junit }
       - { id: access.ssh-validated, title: The SSH configuration is validated before sshd is reloaded, evidence: junit }
+      - { id: access.no-lockout, title: "Stops before any change if the account Ansible logs in as is root or would not be allowed in", evidence: junit }
 
   - id: firewall
     title: Firewall with nftables
     items:
       - { id: firewall.default-deny, title: "Incoming traffic is dropped unless allowed; established and local traffic pass", evidence: junit }
-      - { id: firewall.ssh-port, title: SSH is allowed on the same port variable the SSH role uses, evidence: junit }
+      - id: firewall.ssh-port
+        title: SSH is allowed on the same port variable the SSH role uses
+        evidence: junit
+        tests:
+          - { name: test_the_shared_variables_have_the_same_default_in_every_role_that_reads_them, classname: tests.unit.test_checks }
       - { id: firewall.own-table, title: "The role changes only its own table; other programs' rules stay", evidence: junit }
+      - { id: firewall.one-manager, title: "No other firewall manager runs: firewalld and ufw are stopped and masked", evidence: junit }
       - { id: firewall.ipv6, title: IPv6 neighbour discovery keeps working, evidence: junit }
 
   - id: updates

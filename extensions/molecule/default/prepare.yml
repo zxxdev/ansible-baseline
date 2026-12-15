@@ -1,0 +1,108 @@
+---
+# Runs once, after create.yml and before the baseline. It makes each machine look like a server
+# that has been in use, with what the roles have to cope with, and makes the SSH key the tests
+# log in with. What each machine has comes from inventory/hosts.yml.
+
+- name: Make the key the tests log in with
+  hosts: localhost
+  gather_facts: false
+  vars:
+    # localhost is not in the inventory's molecule group, so it does not see its test_key.
+    test_key: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/test_key"
+  tasks:
+    - name: Create a key pair in Molecule's temporary folder for this scenario
+      ansible.builtin.command: ssh-keygen -q -t ed25519 -N "" -C molecule-test -f {{ test_key }}
+      args:
+        creates: "{{ test_key }}"
+
+- name: Make each machine look like a server in use
+  hosts: molecule
+  gather_facts: true
+  gather_subset:
+    - min
+  vars:
+    test_refused_accounts:
+      - { name: root, home: /root }
+      - { name: mallory, home: /home/mallory }
+  tasks:
+    - name: Refresh the package lists
+      ansible.builtin.apt:
+        update_cache: true
+      when: ansible_facts['pkg_mgr'] == 'apt'
+
+    - name: Install what this server already has
+      ansible.builtin.package:
+        name: "{{ test_preinstalled }}"
+        state: present
+
+    - name: Start what this server already runs
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+      loop: "{{ test_running }}"
+
+    - name: Open an SSH connection, so that the socket starts sshd, as on a server in use
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 22
+        timeout: 30
+      when: "'ssh.socket' in test_running"
+
+    - name: Create the folder of SSH's extra files, also where SSH is not installed yet
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Add an SSH file that turns passwords on, as cloud images ship
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/50-cloud-init.conf
+        content: "PasswordAuthentication yes\n"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Load another program's firewall table, as Docker or Kubernetes would
+      ansible.builtin.command:
+        cmd: /usr/sbin/nft -f -
+        stdin: |
+          table inet other_program {
+            chain input {
+              type filter hook input priority filter + 10; policy accept;
+              tcp dport 9 counter accept
+            }
+          }
+      changed_when: true
+
+    - name: Create an account that is not an administrator
+      ansible.builtin.user:
+        name: mallory
+        shell: /bin/bash
+        create_home: true
+        state: present
+
+    # root and mallory get the same key as the administrator: the baseline must still refuse them,
+    # which proves that the key alone does not let anyone in.
+    - name: Create the .ssh folders of root and that account
+      ansible.builtin.file:
+        path: "{{ item.home }}/.ssh"
+        state: directory
+        owner: "{{ item.name }}"
+        group: "{{ item.name }}"
+        mode: "0700"
+      loop: "{{ test_refused_accounts }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Give them the key the tests log in with
+      ansible.builtin.copy:
+        dest: "{{ item.home }}/.ssh/authorized_keys"
+        content: "{{ lookup('ansible.builtin.file', test_key ~ '.pub') }}\n"
+        owner: "{{ item.name }}"
+        group: "{{ item.name }}"
+        mode: "0600"
+      loop: "{{ test_refused_accounts }}"
+      loop_control:
+        label: "{{ item.name }}"

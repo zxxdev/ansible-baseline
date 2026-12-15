@@ -8,10 +8,14 @@ FROM ${BASE_IMAGE}
 # Tells systemd it runs in a container, so it skips what only a real machine has.
 ENV container=docker
 
-RUN if command -v apt-get > /dev/null; then \
+# The sudo each distribution's servers come with: sudo-rs, the Rust rewrite, on Ubuntu 26.04, and
+# sudo elsewhere. The users role checks its files with that sudo's own visudo.
+RUN . /etc/os-release \
+    && if [ "$ID" = ubuntu ]; then sudo_package=sudo-rs; else sudo_package=sudo; fi \
+    && if command -v apt-get > /dev/null; then \
       apt-get update \
       && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-        python3 sudo systemd systemd-sysv \
+        python3 "$sudo_package" systemd systemd-sysv \
       && rm -rf /var/lib/apt/lists/*; \
     else \
       dnf --assumeyes --setopt=install_weak_deps=False install python3 sudo systemd \
