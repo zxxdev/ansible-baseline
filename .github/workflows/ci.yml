@@ -1,0 +1,76 @@
+---
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Only pull requests: every push to main keeps its own run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    # The same script runs in the test VM: nothing here is CI-only but the progress step.
+    name: Lint, build and test on Debian, Ubuntu and Rocky Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # uv at a pinned version, checked against its SHA-256 (docs/adr/0002). It installs Python
+      # and every tool from uv.lock.
+      - name: Install uv
+        run: |
+          ./scripts/install-tools.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Tools and collections
+        run: ./scripts/check.sh setup
+
+      - name: ShellCheck
+        run: ./scripts/check.sh shell
+
+      - name: yamllint
+        run: ./scripts/check.sh yaml
+
+      - name: ansible-lint
+        run: ./scripts/check.sh lint
+
+      - name: Collection archive
+        run: ./scripts/check.sh build
+
+      - name: Unit tests
+        run: ./scripts/check.sh unit
+
+      # Three containers with systemd, no --privileged (docs/adr/0003).
+      - name: Molecule
+        run: ./scripts/check.sh molecule
+
+      # Turns the test reports into the progress figure of progress.yml. The badges are not
+      # published yet: the result is in the job summary and the artifact.
+      - name: Progress
+        id: progress
+        if: ${{ !cancelled() }}
+        uses: zxxdev/roadmap-badges@c640aa213da99b00f814627beb7a5fc016d13b52 # v1.0.0
+        with:
+          reports: reports/*.xml
+          strict: true
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            reports/
+            roadmap-badges/
+          if-no-files-found: warn

@@ -1,0 +1,27 @@
+---
+name: Bug report
+description: A role does something wrong, or a check passes or fails when it should not.
+labels: [bug]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Role or playbook
+      description: Such as `roles/preflight` or `playbooks/baseline.yml`.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: >-
+        The command you ran and its output, and what you expected instead. Leave out host names,
+        addresses, users and keys of real servers.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The distribution of the host, and the output of `ansible --version` (first line).
+      placeholder: Debian 13, ansible [core 2.22.1]
