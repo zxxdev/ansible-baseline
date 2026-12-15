@@ -1,0 +1,3 @@
+---
+# Only the ansible-core version CI tests with. Older ones may work, but nothing proves it.
+requires_ansible: ">=2.22.0"

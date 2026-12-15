@@ -1,0 +1,8 @@
+---
+# Runs only the preflight role against the machine running the tests. The tests pass the facts
+# they want the role to see as extra variables, so no other distribution is needed.
+- name: Run the preflight role
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: zxxdev.baseline.preflight

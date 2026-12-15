@@ -1,0 +1,15 @@
+---
+# The versions the collection is tested on, by distribution. A host whose version is not on this
+# list stops the play before anything is changed on it, newer ones too: a release that has not
+# been tested is not assumed to work. A version matches the host's own and any point release of
+# it ("13" matches Debian 13.2; "26.04" matches Ubuntu 26.04 but not 26.10).
+preflight_supported_platforms:
+  Debian: ["13"]
+  Ubuntu: ["26.04"]
+  Rocky: ["10"]
+
+# What the checks compare with the list: the host's own facts. Tests replace them to try
+# systems they do not have; there is no reason to change them on a real host.
+preflight_distribution: "{{ ansible_facts['distribution'] }}"
+preflight_distribution_version: "{{ ansible_facts['distribution_version'] }}"
+preflight_service_manager: "{{ ansible_facts['service_mgr'] }}"
