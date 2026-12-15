@@ -1,0 +1,6 @@
+# Managed by the zxxdev.baseline.users role: changes made here are replaced at its next run.
+# The administrators of baseline_admins may run any command as any user. They log in with a key
+# and have no password, so sudo does not ask for one.
+{% for admin in baseline_admins %}
+{{ admin.name }} ALL=(ALL:ALL) NOPASSWD: ALL
+{% endfor %}

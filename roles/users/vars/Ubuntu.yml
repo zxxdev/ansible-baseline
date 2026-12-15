@@ -1,0 +1,4 @@
+---
+# Ubuntu 26.04 uses sudo-rs, the Rust rewrite, as its sudo. It reads the same sudoers files and
+# has its own visudo.
+users_sudo_package: sudo-rs

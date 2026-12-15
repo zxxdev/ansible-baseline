@@ -1,0 +1,33 @@
+---
+# Ansible checks these before the role runs: a wrong type stops the play with a clear message.
+argument_specs:
+  main:
+    short_description: Create the administrators, with their keys and sudo and no password
+    description:
+      - Creates an account for each administrator, writes its SSH public keys and lets it use sudo
+        without a password, through one sudoers file that visudo checks first.
+      - Locks the password of every administrator, so the only way in is a key.
+      - Fails before any change if the list is empty, a name is not valid or an administrator has
+        no valid key.
+      - Never deletes an account. Someone taken out of the list keeps the account, but loses sudo
+        and, through the ssh role, SSH.
+    options:
+      baseline_admins:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - The administrators. The ssh role lets only these log in, so it must not be empty.
+        options:
+          name:
+            type: str
+            required: true
+            description:
+              - The account name, lowercase, not C(root).
+          ssh_keys:
+            type: list
+            elements: str
+            required: true
+            description:
+              - The public keys, each one line of a C(.pub) file. They replace whatever the
+                account's C(authorized_keys) held.
