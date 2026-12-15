@@ -1,0 +1,32 @@
+# The tools that build and test the collection. This is not a Python package: uv only uses this
+# file to install the same versions everywhere (CI, a laptop, the test VM) from uv.lock.
+#
+#   uv sync --locked      install exactly what uv.lock says, or fail if it is out of date
+#
+# Versions are pinned here and, with every dependency of theirs, in uv.lock with their hashes.
+# uv refuses anything published in the last 7 days (exclude-newer): see docs/adr/0002.
+[project]
+name = "ansible-baseline-tools"
+version = "0"
+description = "Tools to lint and test the zxxdev.baseline Ansible collection."
+requires-python = ">=3.13"
+dependencies = [
+  "ansible-core==2.22.1",
+  "ansible-lint==26.11.1",
+  # ansible-galaxy needs it to read the `manifest` list of galaxy.yml when building the archive.
+  "distlib==0.4.4",
+  "molecule==26.12.0",
+  "pytest==9.2.0",
+  "pytest-testinfra==10.2.2",
+  # community.docker talks to the Docker API through it, on the machine running Molecule.
+  "requests==2.34.2",
+  "yamllint==1.38.0",
+]
+
+[tool.uv]
+package = false
+exclude-newer = "7 days"
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+testpaths = ["tests/unit"]

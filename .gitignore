@@ -1,0 +1,10 @@
+# Installed by scripts/check.sh: Python tools from uv.lock, and the pinned collections.
+.venv/
+.ansible/
+
+# Written by the checks.
+reports/
+roadmap-badges/
+*.tar.gz
+__pycache__/
+.pytest_cache/
