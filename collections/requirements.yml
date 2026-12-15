@@ -1,8 +1,14 @@
 ---
-# Collections the tests need, not the roles: Molecule's create.yml and destroy.yml drive Docker
-# with community.docker. Pinned to one version, at least 7 days old when chosen; see
-# CONTRIBUTING.md for how to raise it.
+# The collections CI installs, each pinned to one version, at least 7 days old when chosen; see
+# CONTRIBUTING.md for how to raise one. ansible-galaxy installs exactly these, so the dependency
+# of galaxy.yml is not resolved again to its newest release.
 collections:
+  # Used by the roles, so also a dependency in galaxy.yml: seport (the SSH port under SELinux)
+  # and ini_file (dnf-automatic's settings).
+  - name: community.general
+    version: "14.1.0"
+    source: https://galaxy.ansible.com
+  # Used by the tests only: Molecule's create.yml and destroy.yml drive Docker with it.
   - name: community.docker
     version: "5.4.1"
     source: https://galaxy.ansible.com

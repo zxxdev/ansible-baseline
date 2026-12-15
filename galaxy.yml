@@ -19,7 +19,10 @@ tags:
   - debian
   - ubuntu
   - rocky
-dependencies: {}
+# Installed with the collection. The roles use two of its modules: seport and ini_file. CI tests
+# with the version pinned in collections/requirements.yml.
+dependencies:
+  community.general: ">=14.1.0,<15.0.0"
 repository: https://github.com/zxxdev/ansible-baseline
 documentation: https://github.com/zxxdev/ansible-baseline#readme
 issues: https://github.com/zxxdev/ansible-baseline/issues
