@@ -1,0 +1,12 @@
+---
+argument_specs:
+  main:
+    short_description: Install security updates automatically, and only those, with no reboot
+    description:
+      - Debian and Ubuntu, with unattended-upgrades and the apt-daily timers, allow the security
+        archive only, emptying the lists the distribution's own files fill.
+      - Rocky Linux, with dnf-automatic and its timer, applies the updates that come with a
+        security advisory.
+      - Never reboots the machine. An update that needs a reboot waits for one someone plans.
+      - Has no options; the choices are the role.
+    options: {}

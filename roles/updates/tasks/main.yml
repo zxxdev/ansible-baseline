@@ -1,0 +1,25 @@
+---
+# Security updates install by themselves, and nothing else does; the machine never reboots by
+# itself. Debian and Ubuntu use unattended-upgrades, Rocky Linux dnf-automatic: each family has
+# its own task file, and the names it needs are in vars/.
+
+- name: Read the distribution
+  # The play may run with gather_facts: false; the minimum subset is enough.
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - min
+  when: ansible_facts['os_family'] is not defined
+
+- name: Read the settings of this distribution
+  ansible.builtin.include_vars: "{{ lookup('ansible.builtin.first_found', updates_vars_files) }}"
+  vars:
+    updates_vars_files:
+      files:
+        - "{{ ansible_facts['distribution'] }}.yml"
+        - "{{ ansible_facts['os_family'] }}.yml"
+      paths:
+        - "{{ role_path }}/vars"
+
+- name: Set up the automatic updates of this family
+  ansible.builtin.include_tasks: "{{ ansible_facts['os_family'] }}.yml"

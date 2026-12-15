@@ -1,0 +1,20 @@
+// Managed by the zxxdev.baseline.updates role: changes made here are replaced at its next run.
+// APT reads the files of apt.conf.d in name order and the last value wins, so this one, read
+// after 20auto-upgrades and 50unattended-upgrades, decides. Lists add up instead: "#clear"
+// empties the ones the earlier files filled.
+
+// Refresh the package lists and run unattended-upgrade every day, from the apt-daily timers.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+
+// Security updates only.
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+{% for origin in updates_origins %}
+	"{{ origin }}";
+{% endfor %}
+};
+
+// Never reboot by itself: an update that needs one waits for a reboot someone plans.
+Unattended-Upgrade::Automatic-Reboot "false";

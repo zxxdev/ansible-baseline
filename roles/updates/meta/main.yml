@@ -1,0 +1,21 @@
+---
+galaxy_info:
+  author: zxxdev
+  description: Installs security updates automatically, and only those, without ever rebooting.
+  license: MIT
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+    - name: Ubuntu
+      versions:
+        - resolute
+    - name: EL
+      versions:
+        - "10"
+  galaxy_tags:
+    - updates
+    - security
+    - unattended
+dependencies: []

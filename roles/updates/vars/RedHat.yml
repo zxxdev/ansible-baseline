@@ -1,0 +1,7 @@
+---
+# The [commands] settings of /etc/dnf/automatic.conf. "security" installs only the updates that
+# come with a security advisory, which the Rocky Linux repositories publish.
+updates_dnf_automatic:
+  upgrade_type: security
+  apply_updates: "yes"
+  reboot: never
