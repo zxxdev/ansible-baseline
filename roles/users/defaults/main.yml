@@ -1,0 +1,11 @@
+---
+# The administrators: each one gets an account, its SSH public keys and sudo. Nobody is given a
+# password. The ssh role reads the same list to decide who may log in, so it is one variable for
+# the whole collection, not one per role. An empty list stops the play before anything changes:
+# with no administrator, the hardened SSH would let nobody in.
+#
+#   baseline_admins:
+#     - name: alice
+#       ssh_keys:
+#         - ssh-ed25519 AAAAC3Nza... alice@laptop
+baseline_admins: [] # noqa: var-naming[no-role-prefix]

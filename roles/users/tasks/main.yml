@@ -1,0 +1,128 @@
+---
+# Every check comes first: a wrong list stops the play before anything changes on the host.
+
+- name: Check that there is at least one administrator
+  ansible.builtin.assert:
+    that:
+      - baseline_admins | length > 0
+    fail_msg: >-
+      baseline_admins is empty. List at least one administrator with an SSH public key: without
+      one, the hardened SSH would let nobody in.
+    quiet: true
+
+- name: Check that every administrator has a valid name
+  ansible.builtin.assert:
+    that:
+      - item.name is regex(users_name_pattern)
+      - item.name != 'root'
+    fail_msg: >-
+      '{{ item.name }}' cannot be an administrator: use a lowercase account name other than root
+      (letters, digits, "_" and "-", starting with a letter or "_", at most 32 characters).
+    quiet: true
+  loop: "{{ baseline_admins }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Check that no administrator is listed twice
+  ansible.builtin.assert:
+    that:
+      - baseline_admins | map(attribute='name') | unique | length == baseline_admins | length
+    fail_msg: >-
+      An administrator is listed more than once in baseline_admins:
+      {{ baseline_admins | map(attribute='name') | join(', ') }}.
+    quiet: true
+
+- name: Check that every administrator has at least one valid public key
+  ansible.builtin.assert:
+    that:
+      - item.ssh_keys | length > 0
+      - item.ssh_keys | reject('regex', users_key_pattern) | length == 0
+    fail_msg: >-
+      {{ item.name }} needs at least one SSH public key, each as one line of its .pub file
+      ("ssh-ed25519 AAAA... comment"). Not valid: {{ item.ssh_keys | reject('regex', users_key_pattern) | join(' | ') or 'no key at all' }}.
+    quiet: true
+  loop: "{{ baseline_admins }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Read the distribution
+  # The play may run with gather_facts: false; the minimum subset is enough.
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - min
+  when: ansible_facts['os_family'] is not defined
+
+- name: Read the package names of this distribution
+  ansible.builtin.include_vars: "{{ lookup('ansible.builtin.first_found', users_vars_files) }}"
+  vars:
+    users_vars_files:
+      files:
+        - "{{ ansible_facts['distribution'] }}.yml"
+        - "{{ ansible_facts['os_family'] }}.yml"
+      paths:
+        - "{{ role_path }}/vars"
+
+- name: Refresh the package lists if they are more than a day old
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400
+  when: ansible_facts['pkg_mgr'] == 'apt'
+
+- name: Install sudo
+  ansible.builtin.package:
+    name: "{{ users_sudo_package }}"
+    state: present
+
+- name: Create the administrators, with no password
+  # password_lock leaves the account without a usable password, also if it already had one: the
+  # only way in is a key. A password that the role set would change at every run anyway, because
+  # its hash takes a random salt.
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    shell: /bin/bash
+    create_home: true
+    password_lock: true
+    state: present
+  loop: "{{ baseline_admins }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: users_accounts
+
+# The account's home and primary group come from the user task's result. In a dry run an account
+# that does not exist yet has none, hence the defaults.
+- name: Create each administrator's .ssh folder
+  ansible.builtin.file:
+    path: "{{ item.home | default('/home/' ~ item.name) }}/.ssh"
+    state: directory
+    owner: "{{ item.name }}"
+    group: "{{ item.group | default(item.name) }}"
+    mode: "0700"
+  loop: "{{ users_accounts.results }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Put each administrator's keys in place, and only those
+  # The whole file is written, so a key removed from the list stops working at the next run, and a
+  # key added by hand is removed.
+  ansible.builtin.copy:
+    content: "{{ item.item.ssh_keys | join('\n') }}\n"
+    dest: "{{ item.home | default('/home/' ~ item.name) }}/.ssh/authorized_keys"
+    owner: "{{ item.name }}"
+    group: "{{ item.group | default(item.name) }}"
+    mode: "0600"
+  loop: "{{ users_accounts.results }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Let the administrators use sudo
+  # visudo checks the file before it replaces the old one: a sudoers file with a mistake would
+  # leave everybody without sudo. No password is asked, because the accounts have none; see
+  # docs/adr/0005.
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: "{{ users_sudoers_file }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -c -f %s
