@@ -1,0 +1,16 @@
+---
+# Not settings: names the role relies on. vars/ wins over inventory variables, so they cannot be
+# changed by accident.
+
+# The role's own table. It loads, replaces and removes this table and nothing else, so the rules
+# of other programs (Docker, Kubernetes) stay as they are.
+firewall_table: zxxdev_baseline
+firewall_rules_file: /etc/zxxdev-baseline/firewall.nft
+# Its own unit loads the table at boot. The distribution's nftables.service is left alone: on
+# Debian and Ubuntu its /etc/nftables.conf starts with "flush ruleset", which would remove every
+# other program's rules.
+firewall_unit: zxxdev-baseline-firewall.service
+# Where the unit writes the table as it loaded it (in memory: gone at shutdown, written again at
+# boot).
+firewall_runtime_dir: /run/zxxdev-baseline
+firewall_loaded_file: "{{ firewall_runtime_dir }}/firewall.loaded"

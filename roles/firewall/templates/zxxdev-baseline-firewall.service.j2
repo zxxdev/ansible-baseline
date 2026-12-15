@@ -1,0 +1,28 @@
+# Managed by the zxxdev.baseline.firewall role: changes made here are replaced at its next run.
+[Unit]
+Description=Firewall of zxxdev.baseline (nftables table inet {{ firewall_table }})
+Documentation=https://github.com/zxxdev/ansible-baseline/tree/main/roles/firewall
+# Before any network comes up, so the machine is never on a network without its rules, and after
+# the distribution's nftables.service, in case it is on and its rules file starts with
+# "flush ruleset".
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+After=nftables.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f {{ firewall_rules_file }}
+ExecReload=/usr/sbin/nft -f {{ firewall_rules_file }}
+# After each load, the table as the kernel holds it, for the role to compare with the live one and
+# load the file again if a rule was changed by hand. The folder is made here, not with
+# RuntimeDirectory=, which a reload of a unit started before this line existed would not create.
+ExecStartPost=/bin/sh -c 'mkdir -p {{ firewall_runtime_dir }} && /usr/sbin/nft list table inet {{ firewall_table }} > {{ firewall_loaded_file }}'
+ExecReload=/bin/sh -c 'mkdir -p {{ firewall_runtime_dir }} && /usr/sbin/nft list table inet {{ firewall_table }} > {{ firewall_loaded_file }}'
+# Stopping the unit takes away this table only.
+ExecStop=/usr/sbin/nft delete table inet {{ firewall_table }}
+
+[Install]
+WantedBy=sysinit.target

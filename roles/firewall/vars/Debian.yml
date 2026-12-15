@@ -1,0 +1,5 @@
+---
+# Firewall managers that would fight over the same traffic. Ubuntu may have ufw turned on; the
+# role turns it off and masks it, so one set of rules decides. See docs/adr/0004.
+firewall_replaced_services:
+  - ufw.service

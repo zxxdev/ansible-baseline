@@ -1,0 +1,12 @@
+---
+# The SSH port: the same variable as the ssh role's, so the firewall always opens the port sshd
+# listens on.
+baseline_ssh_port: 22 # noqa: var-naming[no-role-prefix]
+
+# Other ports to open to anyone, besides SSH. Everything else that comes in is dropped.
+firewall_allowed_tcp_ports: []
+firewall_allowed_udp_ports: []
+
+# Answer ping (ICMP and ICMPv6 echo requests). The ICMPv6 messages IPv6 needs to work are allowed
+# either way.
+firewall_allow_ping: true

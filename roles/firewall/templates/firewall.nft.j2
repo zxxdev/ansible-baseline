@@ -1,0 +1,46 @@
+#!/usr/sbin/nft -f
+# Managed by the zxxdev.baseline.firewall role: changes made here are replaced at its next run.
+#
+# Only the table inet {{ firewall_table }} is loaded or replaced: other programs' tables stay.
+# The first line creates the table if it is missing, so the second can always delete it; nft
+# applies the whole file as one transaction, so the table is replaced in one step, never empty.
+table inet {{ firewall_table }}
+delete table inet {{ firewall_table }}
+
+table inet {{ firewall_table }} {
+	chain input {
+		# What comes in is dropped unless a rule below accepts it. A drop here is final for the
+		# machine, whatever another table accepts; traffic that only passes through (forward) or
+		# goes out is not filtered.
+		type filter hook input priority filter; policy drop;
+
+		# Replies to connections already open, and their errors, such as "fragmentation needed".
+		ct state established,related accept
+		ct state invalid drop
+
+		# The machine talking to itself; anything else claiming to come from it is dropped.
+		iif "lo" accept
+		ip daddr 127.0.0.0/8 drop
+		ip6 daddr ::1 drop
+
+		# IPv6 does not work without these: neighbour discovery (its ARP), router advertisements,
+		# multicast listener queries and the errors path MTU discovery needs (RFC 4890).
+		icmpv6 type {
+			destination-unreachable, packet-too-big, time-exceeded, parameter-problem,
+			nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld-listener-query
+		} accept
+{% if firewall_allow_ping %}
+
+		icmp type echo-request accept
+		icmpv6 type echo-request accept
+{% endif %}
+
+		tcp dport {{ baseline_ssh_port }} accept comment "SSH"
+{% if firewall_allowed_tcp_ports %}
+		tcp dport { {{ firewall_allowed_tcp_ports | map('int') | unique | sort | join(', ') }} } accept
+{% endif %}
+{% if firewall_allowed_udp_ports %}
+		udp dport { {{ firewall_allowed_udp_ports | map('int') | unique | sort | join(', ') }} } accept
+{% endif %}
+	}
+}

@@ -1,0 +1,21 @@
+---
+galaxy_info:
+  author: zxxdev
+  description: Drops incoming traffic except SSH and the listed ports, with nftables, in a table of its own.
+  license: MIT
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+    - name: Ubuntu
+      versions:
+        - resolute
+    - name: EL
+      versions:
+        - "10"
+  galaxy_tags:
+    - firewall
+    - nftables
+    - hardening
+dependencies: []
