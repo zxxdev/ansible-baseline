@@ -1,0 +1,17 @@
+---
+name: Suggestion
+description: A control the collection should apply, a distribution to add, or a better way to test.
+labels: [feat]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would it improve
+      description: The risk the control addresses, or the problem you ran into.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How it could work, and how a test could prove it on the machine. Rough is fine.

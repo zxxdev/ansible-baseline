@@ -1,0 +1,30 @@
+---
+# Dependabot version updates, waiting 7 days after each release.
+# It raises the actions (pinned by SHA) and the Python tools in uv.lock. It cannot read
+# scripts/install-tools.sh (uv), collections/requirements.yml or the test images pinned by
+# digest in the Molecule inventory: those are raised by hand, see CONTRIBUTING.md.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      python-tools:
+        patterns:
+          - "*"
