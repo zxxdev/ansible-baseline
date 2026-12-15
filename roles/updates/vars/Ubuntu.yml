@@ -1,0 +1,10 @@
+---
+# Read after 20auto-upgrades and 50unattended-upgrades: in APT the last value read wins.
+updates_apt_conf: /etc/apt/apt.conf.d/60zxxdev-baseline-updates
+
+# The security pocket, and the two of Ubuntu Pro (ESM), which only exist on machines attached to
+# it and also carry security fixes only.
+updates_origins:
+  - origin=${distro_id},archive=${distro_codename}-security
+  - origin=UbuntuESMApps,archive=${distro_codename}-apps-security
+  - origin=UbuntuESM,archive=${distro_codename}-infra-security

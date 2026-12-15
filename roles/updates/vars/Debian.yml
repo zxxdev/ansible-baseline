@@ -1,0 +1,8 @@
+---
+# Read after 20auto-upgrades and 50unattended-upgrades: in APT the last value read wins.
+updates_apt_conf: /etc/apt/apt.conf.d/60zxxdev-baseline-updates
+
+# Debian's own 50unattended-upgrades also allows the point releases of the main archive
+# ("label=Debian"); this keeps the security archive alone.
+updates_origins:
+  - origin=Debian,codename=${distro_codename}-security,label=Debian-Security
