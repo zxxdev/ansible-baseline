@@ -23,6 +23,12 @@ cd "$repo"
 
 collections="$repo/.ansible/collections"
 export ANSIBLE_COLLECTIONS_PATH="$collections"
+# Molecule and ansible-lint keep a cache of collections in $ANSIBLE_HOME (~/.ansible by default)
+# and put it first. Pointed here, it is the folder above: they find the pinned collections and
+# the link to this checkout, and download nothing. In ~/.ansible, Molecule would copy this
+# collection there, which the next lint would check instead of the working tree, and install
+# the newest release of each dependency in galaxy.yml instead of the pinned one.
+export ANSIBLE_HOME="$repo/.ansible"
 export ANSIBLE_NOCOLOR=${ANSIBLE_NOCOLOR:-1}
 export PATH="$repo/.venv/bin:$PATH"
 
@@ -101,6 +107,11 @@ check_build() {
   local expected=(
     MANIFEST.json FILES.json README.md LICENSE CHANGELOG.md meta/runtime.yml
     playbooks/baseline.yml roles/preflight/tasks/main.yml roles/preflight/meta/argument_specs.yml
+    roles/users/tasks/main.yml roles/users/templates/sudoers.j2
+    roles/ssh/tasks/main.yml roles/ssh/handlers/main.yml roles/ssh/templates/sshd_config.conf.j2
+    roles/firewall/tasks/main.yml roles/firewall/templates/firewall.nft.j2
+    roles/firewall/templates/zxxdev-baseline-firewall.service.j2
+    roles/updates/tasks/main.yml roles/updates/tasks/RedHat.yml roles/updates/templates/apt.conf.j2
   )
   local name
   for name in "${expected[@]}"; do
