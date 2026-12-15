@@ -1,0 +1,25 @@
+---
+# yamllint for every YAML file. The rules ansible-lint needs yamllint to agree with are set as
+# its documentation asks (comments, braces, octal values, truthy).
+extends: default
+
+ignore: |
+  .ansible/
+  .venv/
+  reports/
+  roadmap-badges/
+
+rules:
+  line-length:
+    max: 160
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: false
+  braces:
+    max-spaces-inside: 1
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: false

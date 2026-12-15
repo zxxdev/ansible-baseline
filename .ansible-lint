@@ -1,0 +1,18 @@
+---
+# ansible-lint with its strictest profile. It never downloads anything: scripts/check.sh installs
+# the pinned collections first, and lint uses those.
+profile: production
+offline: true
+strict: true
+
+skip_list:
+  # Its list of supported ansible-core versions ends at 2.19, and meta/runtime.yml names 2.22,
+  # the only version CI tests with. Claiming an older one would promise what nothing checks.
+  - meta-runtime[unsupported-version]
+
+exclude_paths:
+  - .ansible/
+  - .github/
+  - .venv/
+  - reports/
+  - roadmap-badges/
