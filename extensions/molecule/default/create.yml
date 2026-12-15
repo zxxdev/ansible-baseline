@@ -3,6 +3,8 @@
 #
 # No --privileged: systemd only needs to write its own cgroup, which `writable-cgroups` allows
 # (Docker 28 or later). /run and /run/lock are in memory, as on a real host. See docs/adr/0003.
+# NET_ADMIN lets the firewall role load nftables rules. Each container has its own network
+# namespace, so the rules filter the container's traffic and never the host's (docs/adr/0004).
 - name: Create the test machines
   hosts: molecule
   gather_facts: false
@@ -28,6 +30,8 @@
         cgroupns_mode: private
         security_opts:
           - writable-cgroups=true
+        capabilities:
+          - NET_ADMIN
         tmpfs:
           - /run
           - /run/lock
