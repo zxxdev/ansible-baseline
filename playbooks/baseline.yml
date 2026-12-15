@@ -1,15 +1,36 @@
 ---
-# Applies the collection's roles in the order that keeps the host reachable. For now it only has
-# the preflight checks; each hardening role is added here as it is written.
+# Applies the collection's roles in the order that keeps the host reachable (docs/adr/0005):
+#
+#   1. preflight   stops on a host the collection is not tested on, before any change
+#   2. users       the administrators, with their keys and sudo
+#   3. ssh         the hardened configuration, written and checked, not yet in use
+#   4. firewall    loaded now, with the SSH port already open
+#   5. sshd        takes the new configuration, now that the firewall allows its port
+#   6. updates     automatic security updates
+#
+# sshd reloads right after the firewall, not at the end of the play: a later failure, in updates
+# say, would otherwise leave the firewall open on a new port that sshd does not listen on yet.
+# Open sessions, Ansible's own, stay open.
 #
 #   ansible-playbook -i <inventory> zxxdev.baseline.baseline --check --diff   # dry run first
 #   ansible-playbook -i <inventory> zxxdev.baseline.baseline
 #
-# baseline_hosts picks the inventory group or host pattern (default: all).
+# baseline_hosts picks the inventory group or host pattern (default: all). baseline_admins must
+# list at least one administrator with a key: see roles/users.
 - name: Bring the hosts to the baseline
   hosts: "{{ baseline_hosts | default('all') }}"
   become: true
-  # The preflight role reads only the facts it needs; nothing else is gathered.
+  # The roles read only the facts they need; nothing else is gathered.
   gather_facts: false
   roles:
     - role: zxxdev.baseline.preflight
+    - role: zxxdev.baseline.users
+    - role: zxxdev.baseline.ssh
+    - role: zxxdev.baseline.firewall
+  tasks:
+    - name: Apply the SSH configuration, now that the firewall has its port open
+      ansible.builtin.meta: flush_handlers
+
+    - name: Automatic security updates
+      ansible.builtin.import_role:
+        name: zxxdev.baseline.updates
