@@ -1,6 +1,8 @@
 # 0003. Test in containers that boot systemd, without `--privileged`
 
-- **Status:** accepted
+- **Status:** accepted; amended by [0004](0004-one-firewall-in-its-own-nftables-table.md), which
+  gives the containers `NET_ADMIN` for their own network and shows that their rules filter real
+  traffic
 - **Date:** 2026-12-15
 
 ## Context

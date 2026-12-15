@@ -33,7 +33,7 @@ CI runs it. uv installs Python and everything else into `.venv/`, and the collec
 Test reports (JUnit) are written to `reports/`. To keep the test machines up and look inside them:
 
 ```bash
-export PATH="$PWD/.venv/bin:$PATH" ANSIBLE_COLLECTIONS_PATH="$PWD/.ansible/collections"
+export PATH="$PWD/.venv/bin:$PATH" ANSIBLE_HOME="$PWD/.ansible" ANSIBLE_COLLECTIONS_PATH="$PWD/.ansible/collections"
 molecule converge                         # create and apply, without destroying
 docker exec -it ansible-baseline-debian-13 bash
 molecule destroy
@@ -43,7 +43,10 @@ molecule destroy
 
 - One role per measure in `roles/<name>/`, with `defaults/main.yml`, `tasks/main.yml`,
   `meta/main.yml`, `meta/argument_specs.yml` and a `README.md`. Every variable starts with the
-  role's name (ansible-lint checks it) and is described in the argument specification.
+  role's name (ansible-lint checks it) and is described in the argument specification. The one
+  exception is a setting two roles must agree on, such as `baseline_ssh_port` (sshd and the
+  firewall) or `baseline_admins`: it starts with `baseline_`, has the same default in every role
+  that reads it (a unit test checks it), and its line carries `# noqa: var-naming[no-role-prefix]`.
 - Differences between distributions go in variables chosen by `ansible_facts['os_family']`, not in
   copies of the tasks.
 - Add it to [playbooks/baseline.yml](playbooks/baseline.yml) in the position that keeps the host
@@ -57,10 +60,17 @@ molecule destroy
 ## Linking a test to what it proves
 
 [progress.yml](progress.yml) is the catalogue of controls, and CI turns the test reports into a
-progress figure with [roadmap-badges](https://github.com/zxxdev/roadmap-badges). Testinfra names a
-test after its function and the machine (`test_x[ansible://debian-13]`), which cannot hold a tag,
-so a control lists its tests by `name` and `classname` (the test module, such as
-`extensions.molecule.default.tests.test_default`). A control is done only when all its tests pass.
+progress figure with [roadmap-badges](https://github.com/zxxdev/roadmap-badges). A test is linked
+to a control by a tag in its name, `@<control id>`:
+
+- In Testinfra, decorate the test with `@control("<id>")` from `tests/helpers.py`; its name gets
+  the tag after the machine, as in `test_x[ansible://debian-13-@access.admin-user]`.
+- In a parametrised unit test, end the case's `id` with the tag.
+- A test without one is listed in the control by `name` and `classname` (the test module).
+
+Every new Testinfra test also joins the list of its machine under `platforms`. A control is done
+only when all its tests pass, and a skipped test leaves it not done: a test that applies to one
+distribution checks which distribution it is on instead of skipping.
 Never remove a control to raise the figure: give it `dropped:` and the reason instead.
 
 ## Raising a version
