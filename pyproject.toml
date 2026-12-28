@@ -14,7 +14,7 @@ dependencies = [
   "ansible-core==2.22.1",
   "ansible-lint==26.11.1",
   # ansible-galaxy needs it to read the `manifest` list of galaxy.yml when building the archive.
-  "distlib==0.4.4",
+  "distlib==0.4.5",
   "molecule==26.12.0",
   "pytest==9.2.0",
   "pytest-testinfra==10.2.2",
